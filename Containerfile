@@ -21,4 +21,4 @@ COPY ./game-rc ./game-rc
 COPY ./error-rc ./error-rc
 COPY ./game.sh ./game.sh
 
-ENTRYPOINT [ "/app/data/game.sh" ]
+ENTRYPOINT [ "/bin/bash", "/app/data/game.sh" ]
