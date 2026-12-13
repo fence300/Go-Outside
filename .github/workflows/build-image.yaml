@@ -1,0 +1,45 @@
+name: Build & Push Images
+
+on: 
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+  
+
+jobs:
+  build_images:
+    name: Build Images
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: write
+      contents: read
+      attestations: write
+      id-token: write
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7
+
+      - name: Buildah Build Image
+        id: build-image
+        uses: redhat-actions/buildah-build@v3
+        with:
+          image: ${{ github.event.repository.name }}
+          tags: latest
+          containerfiles: |
+            ./Containerfile
+          context: .
+          oci: true
+
+      - name: Push Image Github Repository
+        id: push-to-ghcr
+        uses: redhat-actions/push-to-registry@v3
+        with:
+          image: ${{ steps.build-image.outputs.image }}
+          tags: ${{ steps.build-image.outputs.tags }}
+          registry: ghcr.io/${{ github.repository_owner }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Print image url
+        run: echo "Image pushed to ${{ steps.push-to-ghcr.outputs.registry-paths }}"
