@@ -9,6 +9,7 @@ guy_hat_color="255;0;0"
 
 black_rgb="0;0;0"
 default_rgb="60;255;60"
+debugging_mode=false
 
 while (( $# )); do
     case "$1" in
@@ -27,6 +28,7 @@ while (( $# )); do
             fi 
         ;;
         (--guy-hat-color) guy_hat_color="$2"; guy_has_hat=true; shift 2 ;;
+        (--debug) debugging_mode=true ; shift ;;
         (*) shift ;;
     esac
 done 
@@ -108,7 +110,7 @@ ensure_dimensions() {
             if (( screen_width < map_width )); then
                 errors+=("Screen too narrow for map")
             fi 
-            if (( screen_height < map_height )); then
+            if (( screen_height < map_height + 5 )); then
                 errors+=("Screen too short for map")
             fi
             (( ${#errors[@]} ))
@@ -129,6 +131,7 @@ ensure_dimensions() {
         fill_screen "$default_rgb"
         draw_map
         draw_guy
+        draw_interface
     fi 
 }
 
@@ -329,7 +332,20 @@ check_triggers() {
     fi 
 }
 
+
+
 draw_guy
+
+
+draw_interface() {
+    set_bg_color "$black_rgb"
+    set_color "255;255;255"
+    go_to $((map_offset_y - 2 )) $map_offset_x
+    echo -n "$(compose_map_width_line "AWSD to Move")"
+    go_to $((map_offset_y - 1 )) $map_offset_x
+    echo -n "$(compose_map_width_line "Q to Quit")"
+}
+draw_interface
 while
     ensure_dimensions
     check_triggers
@@ -348,11 +364,13 @@ do
         (s) move_guy_down ;;
         (d) move_guy_right ;;
         (q) break ;;
-        (e)
-            set_bg_color "$black_rgb"
-            set_color "255;0;0"
-            echo -ne "\e[1;${screen_x_middle}HY: $guy_y"
-            echo -ne "\e[2;${screen_x_middle}HX: $guy_x"
+        (e) 
+            if $debugging_mode; then
+                set_bg_color "$black_rgb"
+                set_color "255;0;0"
+                echo -ne "\e[1;${screen_x_middle}HY: $guy_y"
+                echo -ne "\e[2;${screen_x_middle}HX: $guy_x"
+            fi
         ;;
     esac
 done 
