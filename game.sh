@@ -208,21 +208,37 @@ customize_symbol() {
 placeholder() { echo "Placeholder for $choice"; read; }
 
 # to do - add more settings
-initial_settings='{"prot": 0}'
+initial_settings='{"prot": 0, "conectoin": { "length":0, "security":0}}'
 your_settings="$initial_settings"
 
 correct_settings='{}'
 randomize_settings() {
     randomize_prot
+    randomize_conectoin
 }
 randomize_prot() {
     local prot=$(( (RANDOM % 10) + 1))
     correct_settings=$(echo "$correct_settings" | jq --arg p $prot '.|= {prot:$p}')
 }
+randomize_conectoin() {
+    local min_l=$((RANDOM % 16))
+    local max_l=$((min_l + (RANDOM % 8) + 8 ))
+    local min_s=$((RANDOM % 4 + 1))
+
+    local con=$(
+        echo '{}' | jq -c \
+            --arg min_l "$min_l" \
+            --arg max_l "$max_l" \
+            --arg s "$min_s" \
+            '.|={"length":{"min":$min_l,"max":$max_l},"security":$s}'
+    )
+    correct_settings=$(echo "$correct_settings" | jq --argjson c "$con" '.|={"conectoin":$c}')
+}
 randomize_settings
 
 check_settings() {
     check_prot || return 1
+    check_conectoin || return 1 
 
     # to do - add checks for more settings 
     return 0
@@ -245,9 +261,34 @@ check_prot() {
     return 1
 }
 
+check_conectoin() {
+    local your_con_len=$( echo "$your_settings" | jq -r '.conectoin.length')
+    local your_con_sec=$( echo "$your_settings" | jq -r '.conectoin.security')
+    local min_l=$(echo "$correct_settings" | jq -r '.conectoin.length.min')
+    local max_l=$(echo "$correct_settings" | jq -r '.conectoin.length.max')
+    local min_s=$(echo "$correct_settings" | jq -r '.conectoin.security')
+
+    if (( your_con_len < min_l )); then
+        error_message "Conectoin Length" "too small!" "\Z1Conectoin\Z0" "conectoin"
+        read 
+        return 1
+    elif (( your_con_len > max_l )); then
+        error_message "Conectoin Length" "too big!" "\Z4Conectoin\Z0" "conectoin"
+        read
+        return 1
+    elif (( your_con_sec < min_s )); then
+        # con is not secure enough
+        error_message "Conectoin Security" "conectoin is insecure" "\Z3Conectoin\Z0" "conectoin"
+        read
+        return 1 
+    fi 
+
+    return 0
+}
+
 settings_menu() {
     local text prot choice
-    local -a options=(prot on)
+    local -a options=(prot on conectoin off)
     while 
         text="Select a setting to change:\n"
         prot=$(echo $your_settings | jq -r '.prot')
@@ -272,8 +313,45 @@ settings_menu() {
                     your_settings=$(echo "$your_settings" | jq --arg p "$new_prot" '. |= {prot:$p}' )
                 fi
             ;;
+            (conectoin) conectoin_settings_menu ;;
         esac
     done
+}
+
+conectoin_settings_menu() {
+    local choice
+    local text
+    local -a options=(
+        compliment on 
+        stretch off 
+        squish off 
+    )
+    while 
+        text="Length: $( echo "$your_settings" | jq -r '.conectoin.length')\n"
+        text+="Security: $(echo "$your_settings" | jq -r '.conectoin.security')\n"
+        text+="\nwhat would you like to do to the conectoin?"
+
+        choice=$(
+            dialog_wrapper \
+                --title "Conectoin" \
+                --no-items \
+                --cancel-label "Back" \
+                --radiolist "$text"  0 0 0 "${options[@]}" 
+        )
+    do
+        case "$choice" in
+            (compliment)
+                dialog_wrapper --title "Conectoin" --inputbox "compliment:" 0 0 >/dev/null 
+                your_settings=$(echo "$your_settings" | jq -r '.conectoin.security |= . + 1')
+            ;;
+            (stretch) 
+                your_settings=$(echo "$your_settings" | jq -r '.conectoin.length |= . + 1')
+            ;;
+            (squish)
+                your_settings=$(echo "$your_settings" | jq -r '.conectoin.length |= . - 1')
+            ;;
+        esac
+    done 
 }
 
 run
