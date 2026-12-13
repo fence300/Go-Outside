@@ -7,5 +7,5 @@ docker pull ghrc.io/fence300/go-outside:latest
 
 To run it:
 ```
-docker run --rm -it fence300/go-outside:latest
+docker run --rm -it ghrc.io/fence300/go-outside:latest
 ```
