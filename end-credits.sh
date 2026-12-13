@@ -66,9 +66,13 @@ fill_screen() {
 }
 fill_screen "$black_rgb"
 
+set_color "255;0;255"
+set_bg_color "0;255;0"
+go_to "$((screen_y_middle - 1))" "$((screen_x_middle - 5))"
+echo -ne "Go Outside"
 set_color "0;255;0"
 set_bg_color "$black_rgb"
-go_to "$screen_y_middle" "$((screen_x_middle - 4))"
+go_to "$screen_y_middle" "$((screen_x_middle - 5))"
 echo -ne "Loading..."
 go_to 1 1 
 
@@ -96,6 +100,7 @@ screen_has_changed() {
     (( current_screen_height == screen_height )) || return 0
     return 1
 }
+
 
 ensure_dimensions() {
     local -a errors
@@ -346,6 +351,10 @@ draw_interface() {
     echo -n "$(compose_map_width_line "Q to Quit")"
 }
 draw_interface
+
+# force the ensure_dimensions check
+screen_width=0
+screen_height=0
 while
     ensure_dimensions
     check_triggers
